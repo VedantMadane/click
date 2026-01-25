@@ -255,18 +255,25 @@ def test_path_allow_dash_no_bytes_warning():
     """Test that Path(allow_dash=True).convert() doesn't raise BytesWarning.
 
     This verifies the fix for issue #2877. The original code used
-    `rv in (b"-", "-")` which causes BytesWarning with python -bb flag.
-    Now we use simple `rv == "-"` comparison.
+    `rv in (b"-", "-")` which compares bytes and str, causing BytesWarning
+    with python -bb flag. Now we check the type first and compare with the
+    appropriate literal to avoid any bytes/str comparison.
     """
     import warnings
 
     path_type = click.Path(allow_dash=True)
 
-    # Verify dash handling works without BytesWarning when -bb flag is used
+    # Verify dash handling works without BytesWarning for string input
     with warnings.catch_warnings():
         warnings.simplefilter("error", BytesWarning)
         result = path_type.convert("-", None, None)
         assert result == "-"
+
+    # Verify dash handling works for bytes input (if ever passed)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", BytesWarning)
+        result = path_type.convert(b"-", None, None)
+        assert result == b"-"
 
     # Also verify regular paths work fine
     with warnings.catch_warnings():

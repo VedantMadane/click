@@ -972,11 +972,13 @@ class Path(ParamType):
         ctx: Context | None,
     ) -> str | bytes | os.PathLike[str]:
         rv = value
-        # Use simple string comparison instead of `rv in (b"-", "-")` to avoid
-        # BytesWarning when Python runs with -bb flag (which treats bytes/str
-        # comparison as an error). The input type is str | os.PathLike[str],
-        # so bytes are not expected here.
-        is_dash = self.file_okay and self.allow_dash and rv == "-"
+        # Check type explicitly to avoid BytesWarning when Python runs with -bb flag.
+        # The original code used `rv in (b"-", "-")` which compares bytes and str,
+        # causing BytesWarning. Handle both types explicitly based on actual type.
+        if isinstance(rv, bytes):
+            is_dash = self.file_okay and self.allow_dash and rv == b"-"
+        else:
+            is_dash = self.file_okay and self.allow_dash and rv == "-"
 
         if not is_dash:
             if self.resolve_path:
